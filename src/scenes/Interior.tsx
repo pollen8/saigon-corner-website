@@ -1,9 +1,9 @@
-import { createSignal, onSettled } from 'solid-js'
+import { createSignal, onSettled, Show } from 'solid-js'
 import type { ArtProps, Box } from '../journey/types'
 import { clamp, lerp, range, smooth } from '../journey/math'
 import { reducedMotion } from '../journey/motion'
 import { C, lit, palette } from './palette'
-import { Baguette, BanhMi, PottedPlant, Shadow, Steam, star } from './parts'
+import { Baguette, BanhMi, createVisibleSpan, PottedPlant, Shadow, Steam, star } from './parts'
 
 const P = palette({
   mustard: '#EBBC45',
@@ -161,6 +161,13 @@ const lamps: Lamp[] = [
   { x: 1060, y: 250, w: 60, h: 70, delay: -1.3, lands: 562 },
   { x: 1250, y: 210, w: 92, h: 104, delay: -2.4, lands: 562 },
 ]
+const coffeeLamp: Lamp = { x: 800, y: 360, w: 64, h: 74, delay: -0.7, lands: 690 }
+
+/** On screens too narrow to show any of the other lamps, a lamp hangs over the coffee instead */
+function createCoffeeLamp() {
+  const visible = createVisibleSpan()
+  return () => lamps.every((l) => l.x < visible().left || l.x > visible().right)
+}
 function lampShade({ x, y, w, h }: Lamp) {
   const top = w * 0.28
   return (
@@ -389,6 +396,7 @@ function Ceiling() {
 
 export function Interior(props: ArtProps) {
   createBrew(() => props.u)
+  const showCoffeeLamp = createCoffeeLamp()
 
   return (
     <g>
@@ -461,6 +469,9 @@ export function Interior(props: ArtProps) {
       {lamps.map((l) => (
         <RattanLamp {...l} />
       ))}
+      <Show when={showCoffeeLamp()}>
+        <RattanLamp {...coffeeLamp} />
+      </Show>
 
       {/* table */}
       <rect x="380" y="708" width="24" height="220" fill={C.woodDark} />
@@ -544,6 +555,7 @@ function Dog(props: { x: number; y: number; s?: number }) {
 
 /** Night only: cones of lamplight and the pools they leave on the counter and tables */
 export function InteriorGlow(_props: ArtProps) {
+  const showCoffeeLamp = createCoffeeLamp()
   return (
     <g style={{ 'mix-blend-mode': 'screen' }}>
       <defs>
@@ -557,14 +569,23 @@ export function InteriorGlow(_props: ArtProps) {
         </radialGradient>
       </defs>
       {lamps.map((l) => (
-        <g class="glow" style={{ '--delay': `${l.delay ?? 0}s` }}>
-          <path
-            d={`M${l.x - l.w * 0.45} ${l.y} H ${l.x + l.w * 0.45} L ${l.x + l.w * 1.6} ${l.lands} H ${l.x - l.w * 1.6} Z`}
-            fill="url(#int-beam)"
-          />
-          <ellipse cx={l.x} cy={l.lands} rx={l.w * 2} ry={l.w * 0.35} fill="url(#int-pool)" />
-        </g>
+        <LampLight {...l} />
       ))}
+      <Show when={showCoffeeLamp()}>
+        <LampLight {...coffeeLamp} />
+      </Show>
+    </g>
+  )
+}
+
+function LampLight(l: Lamp) {
+  return (
+    <g class="glow" style={{ '--delay': `${l.delay ?? 0}s` }}>
+      <path
+        d={`M${l.x - l.w * 0.45} ${l.y} H ${l.x + l.w * 0.45} L ${l.x + l.w * 1.6} ${l.lands} H ${l.x - l.w * 1.6} Z`}
+        fill="url(#int-beam)"
+      />
+      <ellipse cx={l.x} cy={l.lands} rx={l.w * 2} ry={l.w * 0.35} fill="url(#int-pool)" />
     </g>
   )
 }

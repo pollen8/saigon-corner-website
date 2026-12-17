@@ -3,9 +3,9 @@ import type { SceneDef } from './types'
 import { DOOR, Exterior, ExteriorFront, ExteriorGlow } from '../scenes/Exterior'
 import { C, lit, palette } from '../scenes/palette'
 import { COFFEE, CoffeeLiquid, coffeeBox, Interior, InteriorFront, InteriorGlow } from '../scenes/Interior'
-import { Kitchen, KitchenGlow } from '../scenes/Kitchen'
+import { COOKING, Kitchen, KitchenGlow } from '../scenes/Kitchen'
 import { Plantation, PlantationFront, PlantationGlow, VAN_WINDOW, VAN_Y, vanBob, vanX } from '../scenes/Plantation'
-import { SNAP_FOCUS, SNAP_HOLD, Street, StreetGlow } from '../scenes/Street'
+import { LINH, SNAP_FOCUS, SNAP_HOLD, Street, StreetGlow } from '../scenes/Street'
 
 const P = palette({
   doorLight: lit('#FFE3A3'),
@@ -56,6 +56,7 @@ export const scenes: SceneDef[] = [
     Art: Interior,
     Front: InteriorFront,
     Glow: InteriorGlow,
+    raise: 110,
     transition: {
       kind: 'zoom',
       zoom: coverZoom(COFFEE.w, COFFEE.h),
@@ -110,6 +111,7 @@ export const scenes: SceneDef[] = [
     nav: 'Saigon',
     Art: Street,
     Glow: StreetGlow,
+    centre: LINH.x,
     hold: SNAP_HOLD,
     transition: { kind: 'snap', focus: SNAP_FOCUS },
     copy: {
@@ -123,6 +125,7 @@ export const scenes: SceneDef[] = [
     nav: 'Kitchen',
     Art: Kitchen,
     Glow: KitchenGlow,
+    centre: COOKING,
     copy: {
       eyebrow: 'Our kitchen',
       title: 'Fresh herbs, honest food',

@@ -2,6 +2,7 @@ import { createSignal, onSettled, Show } from 'solid-js'
 import { clamp } from '../journey/math'
 import { scenes } from '../journey/scenes'
 import type { MenuTab } from '../journey/types'
+import { night, toggleNight } from '../theme'
 
 const visibility = (position: number, index: number) => clamp(1 - Math.abs(position - index) * 3)
 
@@ -12,6 +13,10 @@ const panels: { id: Panel; label: string; icon: string }[] = [
   { id: 'directions', label: 'Directions', icon: 'M10 18 C 6 13 4 10 4 7.5 A 6 6 0 0 1 16 7.5 C 16 10 14 13 10 18 Z M 10 5.5 A 2 2 0 1 0 10.01 5.5' },
   { id: 'hours', label: 'Opening times', icon: 'M10 2.5 A 7.5 7.5 0 1 0 10.01 2.5 M 10 6 V 10 L 13 12' },
 ]
+
+const SUN_ICON =
+  'M12 7.5 A 4.5 4.5 0 1 0 12.01 7.5 M12 2 V 4 M12 20 V 22 M2 12 H 4 M20 12 H 22 M4.9 4.9 L 6.3 6.3 M17.7 17.7 L 19.1 19.1 M4.9 19.1 L 6.3 17.7 M17.7 6.3 L 19.1 4.9'
+const MOON_ICON = 'M20 14.5 A 8 8 0 1 1 9.5 4 A 6.5 6.5 0 0 0 20 14.5 Z'
 
 export function SiteHeader(props: { goTo: (index: number) => void; onOpen: (panel: Panel) => void }) {
   const [open, setOpen] = createSignal(false)
@@ -44,33 +49,45 @@ export function SiteHeader(props: { goTo: (index: number) => void; onOpen: (pane
       <button type="button" class="brand" onClick={() => props.goTo(0)} aria-label="Sàigòn Corner, back to the start">
         <img src="/logo.png" alt="" width="72" height="72" />
       </button>
-      <div class="header-menu" ref={root}>
+      <div class="header-actions">
         <button
           type="button"
-          class={{ 'pill-button': true, 'header-menu__toggle': true, 'is-open': open() }}
-          aria-expanded={open() ? 'true' : 'false'}
-          aria-controls="header-menu-list"
-          onClick={() => setOpen((o) => !o)}
+          class="pill-button pill-button--light theme-toggle"
+          onClick={toggleNight}
+          aria-label={night() ? 'Switch to day' : 'Switch to night'}
         >
-          Menu
-          <svg class="header-menu__chevron" viewBox="0 0 12 8" aria-hidden="true">
-            <path d="M1.5 1.5 L 6 6 L 10.5 1.5" />
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={night() ? MOON_ICON : SUN_ICON} />
           </svg>
         </button>
-        <Show when={open()}>
-          <ul id="header-menu-list" class="header-menu__list">
-            {panels.map((p) => (
-              <li>
-                <button type="button" class="header-menu__item" onClick={() => choose(p.id)}>
-                  <svg viewBox="0 0 20 20" aria-hidden="true">
-                    <path d={p.icon} />
-                  </svg>
-                  {p.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Show>
+        <div class="header-menu" ref={root}>
+          <button
+            type="button"
+            class={{ 'pill-button': true, 'header-menu__toggle': true, 'is-open': open() }}
+            aria-expanded={open() ? 'true' : 'false'}
+            aria-controls="header-menu-list"
+            onClick={() => setOpen((o) => !o)}
+          >
+            Menu
+            <svg class="header-menu__chevron" viewBox="0 0 12 8" aria-hidden="true">
+              <path d="M1.5 1.5 L 6 6 L 10.5 1.5" />
+            </svg>
+          </button>
+          <Show when={open()}>
+            <ul id="header-menu-list" class="header-menu__list">
+              {panels.map((p) => (
+                <li>
+                  <button type="button" class="header-menu__item" onClick={() => choose(p.id)}>
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                      <path d={p.icon} />
+                    </svg>
+                    {p.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Show>
+        </div>
       </div>
     </header>
   )
@@ -82,6 +99,7 @@ export function SceneCopy(props: { position: number; onOpen: (tab: MenuTab) => v
       {scenes.map((scene, i) => (
         <article
           class="copy-card"
+          data-scene={scene.id}
           style={{
             opacity: visibility(props.position, i),
             transform: `translateY(${(props.position - i) * -48}px)`,

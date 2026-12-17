@@ -1,6 +1,24 @@
-import { createUniqueId } from 'solid-js'
+import { createSignal, createUniqueId, onSettled } from 'solid-js'
 import { toggleNight } from '../theme'
 import { C, lit, litBy, palette } from './palette'
+
+/**
+ * Horizontal stretch of the viewBox on screen. The scene is cropped to fill
+ * the window, so narrow windows show less than the full 1600.
+ */
+export function createVisibleSpan() {
+  const span = () => {
+    const width = Math.min(1600, (900 * window.innerWidth) / window.innerHeight)
+    return { left: 800 - width / 2, right: 800 + width / 2 }
+  }
+  const [visible, setVisible] = createSignal(span())
+  onSettled(() => {
+    const onResize = () => setVisible(span())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  })
+  return visible
+}
 
 const P = palette({
   vein: 'rgba(255,255,255,0.35)',
@@ -541,7 +559,7 @@ export function Linh(props: Pos & { pose: 'snap' | 'cook'; snapped?: boolean }) 
             ) : (
               <>
                 <path d="M-6 -12 V -32 M 4 -12 V -32" stroke={L.skin} stroke-width="9" stroke-linecap="round" />
-                <path d="M12 -8 L 6 -28" stroke={L.skin} stroke-width="9" stroke-linecap="round" />
+                <path d="M7 -2 L 11 -27" stroke={L.skin} stroke-width="9" stroke-linecap="round" />
               </>
             )}
           </g>

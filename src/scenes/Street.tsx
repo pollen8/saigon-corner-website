@@ -93,7 +93,7 @@ const P = palette({
   fairyBlue: ["#CCDDEA", "#8FD3FF"],
 });
 
-const LINH = { x: 990, y: 790 };
+export const LINH = { x: 990, y: 790 };
 const HAND = { x: LINH.x + 104, y: LINH.y - 306 };
 /** Before she snaps, the camera zooms in on Linh's raised hand and draws it towards the middle */
 export const SNAP_FOCUS = { x: HAND.x, y: HAND.y, zoom: 1.6, to: { x: 840, y: 430 }, by: 0.28 };

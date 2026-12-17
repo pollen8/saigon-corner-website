@@ -39,6 +39,8 @@ const HOOD_LIGHTS = [720, 880]
 const HOOD_BOTTOM = 300
 const WOK_RIM = { x: 800, y: 624 }
 const COUNTER_TOP = 650
+/** Narrow screens keep Linh in view, with as much of the wok beside her as fits */
+export const COOKING = LINH_AT.x - 100
 /** The wok swings about Linh's shoulder by the same angle as her arm, so the handle stays in her hand */
 const SHOULDER = { x: LINH_AT.x + LINH_SHOULDER.x, y: LINH_AT.y + LINH_SHOULDER.y }
 

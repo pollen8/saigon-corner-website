@@ -1,9 +1,8 @@
-import { createSignal, onSettled } from 'solid-js'
 import type { ArtProps } from '../journey/types'
 import { range, smooth } from '../journey/math'
 import { night } from '../theme'
 import { C, lit, palette } from './palette'
-import { Bicycle, Cloud, Leaf, Moon, PottedPlant, Shadow, SkyToggle, star, Tree, Twinkle } from './parts'
+import { Bicycle, Cloud, createVisibleSpan, Leaf, Moon, PottedPlant, Shadow, SkyToggle, star, Tree, Twinkle } from './parts'
 
 const P = palette({
   skyTop: ['#FFF6DC', '#141E4A'],
@@ -72,24 +71,6 @@ const clouds = [
 ]
 /** Half a full-size cloud's width, plus its sway */
 const CLOUD_REACH = 160
-
-/**
- * Horizontal stretch of the viewBox on screen. The scene is cropped to fill
- * the window, so narrow windows show less than the full 1600.
- */
-function createVisibleSpan() {
-  const span = () => {
-    const width = Math.min(1600, (900 * window.innerWidth) / window.innerHeight)
-    return { left: 800 - width / 2, right: 800 + width / 2 }
-  }
-  const [visible, setVisible] = createSignal(span())
-  onSettled(() => {
-    const onResize = () => setVisible(span())
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  })
-  return visible
-}
 
 /**
  * Each cloud loops from just off the left of what's visible to just off the
@@ -234,11 +215,22 @@ function ShopWindow(props: { x: number; w: number; label: string }) {
   )
 }
 
-function ShopSign() {
+const SIGN_LOGO = { w: 514, h: 115 }
+
+/** Narrow screens crop the sides of the scene, so the logo shrinks to stay in view; the sign behind it doesn't */
+function ShopSign(props: { visible: { left: number; right: number } }) {
+  const w = () => Math.min(SIGN_LOGO.w, (props.visible.right - props.visible.left) * 0.9)
+  const h = () => (w() * SIGN_LOGO.h) / SIGN_LOGO.w
   return (
     <g>
       <rect x={SIGN.x} y={SIGN.y} width={SIGN.w} height={SIGN.h} rx="12" fill={P.sign} stroke={C.slate} stroke-width="5" />
-      <image href="/logo-sign.svg" x={SIGN.x + 57} y={SIGN.y + 3} width="514" height="115" />
+      <image
+        href="/logo-sign.svg"
+        x={SIGN.x + SIGN.w / 2 - w() / 2}
+        y={SIGN.y + (SIGN.h - h()) / 2}
+        width={w()}
+        height={h()}
+      />
     </g>
   )
 }
@@ -412,7 +404,7 @@ export function Exterior(_props: ArtProps) {
       ))}
       <rect x="480" y="412" width="640" height="14" fill={C.slate} opacity="0.1" />
 
-      <ShopSign />
+      <ShopSign visible={visible()} />
 
       <Pilaster x={474} />
       <Pilaster x={1104} />

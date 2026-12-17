@@ -40,6 +40,10 @@ export type SceneDef = {
   /** Lights drawn over the back layer at night only, such as the moon and stars */
   Glow?: Art
   transition?: ZoomTransition | SnapTransition
+  /** Scene x to pan to the middle when a narrow screen crops the sides, such as where a character stands */
+  centre?: number
+  /** Scene units to raise the camera by on portrait screens, showing more above and less floor */
+  raise?: number
   /** Scroll needed to move on from this scene, relative to the others */
   scroll?: number
   /**

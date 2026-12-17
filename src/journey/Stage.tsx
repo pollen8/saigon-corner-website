@@ -3,7 +3,7 @@ import { night } from '../theme'
 import { clamp, lerp, range, smooth } from './math'
 import { reducedMotion } from './motion'
 import { scenes } from './scenes'
-import type { Box } from './types'
+import type { Box, SceneDef } from './types'
 
 const VIEW_W = 1600
 const VIEW_H = 900
@@ -22,6 +22,19 @@ type Layer = { role: 'current' | 'next' | 'fading' | 'hidden'; transform?: strin
 
 const HIDDEN: Layer = { role: 'hidden' }
 const Z = { current: [1, 4], next: [2, 3], fading: [5, 6], hidden: [0, 0] } as const
+
+/**
+ * Offset that reframes a scene for the screen: brings its `centre` to the
+ * middle of a screen too narrow to show the full width, without panning past
+ * either edge, and lowers it by `raise` on portrait screens.
+ */
+function reframe(scene: SceneDef, screen: Screen) {
+  const room = CX - Math.min(CX, (VIEW_H * screen.w) / screen.h / 2)
+  return {
+    x: scene.centre === undefined ? 0 : clamp(CX - scene.centre, -room, room),
+    y: screen.w < screen.h ? (scene.raise ?? 0) : 0,
+  }
+}
 
 const about = (k: number) => `translate(${CX} ${CY}) scale(${k}) translate(${-CX} ${-CY})`
 
@@ -79,6 +92,7 @@ function layout(position: number, screen: Screen) {
   let flash = 0
 
   const t = scenes[c]!.transition
+  const off = reframe(scenes[c]!, screen)
   if (t && c + 1 < scenes.length) {
     if (reducedMotion()) {
       const start = t.kind === 'zoom' ? t.delay : (t.focus?.by ?? 0)
@@ -87,7 +101,9 @@ function layout(position: number, screen: Screen) {
     } else if (t.kind === 'snap') {
       flash = clamp(1 - Math.abs(u - 0.5) / 0.14)
       if (u < 0.5 && t.focus) {
-        const { x, y, zoom, to, by } = t.focus
+        const { zoom, to, by } = t.focus
+        const x = t.focus.x + off.x
+        const y = t.focus.y + off.y
         const e = smooth(range(u, 0, by))
         const k = 1 + (zoom - 1) * e
         layers[c] = {
@@ -101,7 +117,8 @@ function layout(position: number, screen: Screen) {
       }
     } else {
       const e = smooth(range(u, t.delay, 1))
-      const b = t.portal(u)
+      const portal = t.portal(u)
+      const b = { ...portal, x: portal.x + off.x, y: portal.y + off.y }
       const fx = b.x + b.w / 2
       const fy = b.y + b.h / 2
       const cam = { px: lerp(fx, CX, e), py: lerp(fy, CY, e), s: Math.pow(t.zoom, e) }
@@ -152,6 +169,10 @@ export function Stage(props: { position: number }) {
         const Tint = scene.transition?.kind === 'zoom' ? scene.transition.Tint : undefined
         const u = createMemo(() => clamp(props.position - i, -1, 1))
         const layer = () => view().layers[i]!
+        const shift = () => {
+          const { x, y } = reframe(scene, screen())
+          return x || y ? `translate(${x} ${y})` : undefined
+        }
         const shown = createMemo(() => layer().role !== 'hidden')
         const shownAt = createMemo(() => (shown() ? performance.now() : 0))
         const style = (front: 0 | 1) => ({
@@ -165,19 +186,23 @@ export function Stage(props: { position: number }) {
           <>
             <svg class="stage__layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style={style(0)}>
               <g transform={layer().transform}>
-                <Art u={u()} />
-                {Glow && night() && (
-                  <g style={{ 'pointer-events': 'none' }}>
-                    <Glow u={u()} />
-                  </g>
-                )}
+                <g transform={shift()}>
+                  <Art u={u()} />
+                  {Glow && night() && (
+                    <g style={{ 'pointer-events': 'none' }}>
+                      <Glow u={u()} />
+                    </g>
+                  )}
+                </g>
               </g>
             </svg>
             {(Front || Tint) && (
               <svg class="stage__layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style={style(1)}>
                 <g transform={layer().transform}>
-                  {Tint && <Tint u={u()} />}
-                  {Front && <Front u={u()} />}
+                  <g transform={shift()}>
+                    {Tint && <Tint u={u()} />}
+                    {Front && <Front u={u()} />}
+                  </g>
                 </g>
               </svg>
             )}

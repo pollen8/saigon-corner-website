@@ -100,6 +100,34 @@ a.pill-button {
 	text-decoration: none;
 }
 
+.header-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+/* Only where the scenes crop their own sun and moon off screen */
+.theme-toggle {
+	display: none;
+	place-items: center;
+	align-self: stretch;
+	width: 2.98rem;
+	padding: 0;
+}
+.theme-toggle svg {
+	width: 1.4rem;
+	height: 1.4rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+@media (max-aspect-ratio: 3/2) {
+	.theme-toggle {
+		display: grid;
+	}
+}
+
 .header-menu {
 	position: relative;
 	pointer-events: auto;
@@ -653,14 +681,22 @@ a.pill-button {
 /* —— Small screens —— */
 
 @media (max-width: 720px) {
+	/* Just under the header, clear of the coffee, the van and Linh */
 	.copy-card {
-		top: auto;
+		top: 6.25rem;
 		margin-top: 0;
 		left: 0.75rem;
 		right: 0.75rem;
 		width: auto;
-		bottom: 5.5rem;
 		padding: 1.1rem 1.2rem 1.2rem;
+	}
+	/* Under the shop sign */
+	.copy-card[data-scene='exterior'] {
+		top: auto;
+		bottom: 5.5rem;
+	}
+	.copy-card__eyebrow {
+		display: none;
 	}
 	.copy-card__body {
 		font-size: 0.95rem;

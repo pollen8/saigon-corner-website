@@ -1,0 +1,303 @@
+:root {
+  --yellow: #ffdd55;
+  --yellow-soft: #ffefb0;
+  --red: #de1313;
+  --slate: #34505e;
+  --cream: #fff8ea;
+  --leaf: #5fa052;
+  --leaf-dark: #3c7a45;
+
+  /* Roles the UI paints with; night mode swaps these, the brand colours above stay put */
+  --paper: var(--cream);
+  --ink: var(--slate);
+  --line: var(--slate);
+  --shadow: var(--slate);
+  --hover: var(--yellow-soft);
+  --accent: var(--red);
+  --herb: var(--leaf-dark);
+  --backdrop: rgba(52, 80, 94, 0.45);
+
+  --font-display: 'Fredoka', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-script: 'Yellowtail', cursive;
+
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--yellow);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #1e2c38;
+  --ink: #f3e9d2;
+  --line: #e8dcc0;
+  --shadow: #0b1319;
+  --hover: #2e4252;
+  --accent: #ff6a5c;
+  --herb: #9ccb6b;
+  --backdrop: rgba(6, 12, 18, 0.6);
+  background: var(--slate);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.7s;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+}
+
+/* —— Ambient life in the illustrations —— */
+
+.sway,
+.sway-soft {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sway 5s ease-in-out infinite alternate;
+}
+.sway-soft {
+  animation-name: sway-soft;
+  animation-duration: 7s;
+}
+@keyframes sway {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+@keyframes sway-soft {
+  from { transform: rotate(-1.2deg); }
+  to { transform: rotate(1.2deg); }
+}
+
+.swing {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: swing 4s ease-in-out infinite alternate;
+}
+@keyframes swing {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+.drift {
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from { transform: translateX(-40px); }
+  to { transform: translateX(40px); }
+}
+
+/* Drawn at --x; carried from --from to --to, just past the visible sky, as set by cloudLoop in Exterior.tsx */
+.cloud-across {
+  animation: cloud-across var(--crossing, 120s) linear infinite;
+}
+@keyframes cloud-across {
+  from { transform: translateX(calc(var(--from, -320px) - var(--x, 0px))); }
+  to { transform: translateX(calc(var(--to, 1920px) - var(--x, 0px))); }
+}
+
+.steam path {
+  animation: steam 3.2s ease-in-out infinite;
+  opacity: 0;
+}
+.steam path:nth-child(2) { --delay: -1.1s; }
+.steam path:nth-child(3) { --delay: -2.2s; }
+@keyframes steam {
+  0% { opacity: 0; transform: translateY(8px); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-26px); }
+}
+
+.drip {
+  animation: drip 2.8s ease-in infinite;
+}
+@keyframes drip {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(var(--fall, 26px)); }
+}
+
+.flicker {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flicker 0.32s ease-in-out infinite alternate;
+}
+@keyframes flicker {
+  from { transform: scale(0.92, 0.82); }
+  to { transform: scale(1.04, 1.12); }
+}
+
+.toss {
+  animation: toss 1.3s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+}
+@keyframes toss {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(var(--lift, -34px)); }
+}
+
+/* Shares the toss cycle: a flick forward and up launches the veg, then a pull back catches it */
+.wok-swing,
+.wok-tilt {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: wok-swing 1.3s ease-in-out infinite;
+}
+.wok-tilt {
+  animation-name: wok-tilt;
+}
+@keyframes wok-swing {
+  0%, 62%, 100% { transform: rotate(0deg); }
+  10% { transform: rotate(4deg); }
+  28% { transform: rotate(1.5deg); }
+  46% { transform: rotate(-1.5deg); }
+}
+@keyframes wok-tilt {
+  0%, 62%, 100% { transform: rotate(0deg); }
+  10% { transform: rotate(5deg); }
+  30% { transform: rotate(0deg); }
+  46% { transform: rotate(-2deg); }
+}
+
+.puff {
+  animation: puff 1.6s ease-out infinite;
+}
+@keyframes puff {
+  from { opacity: 0.9; transform: translate(0, 0) scale(0.6); }
+  to { opacity: 0; transform: translate(-40px, -14px) scale(1.6); }
+}
+
+.glow {
+  animation: glow 4s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+.fly {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: fly 0.9s ease-in-out infinite alternate;
+}
+@keyframes fly {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.4); }
+}
+
+.wag {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: wag 0.45s ease-in-out infinite alternate;
+}
+@keyframes wag {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(16deg); }
+}
+
+.breathe {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.025); }
+}
+
+.blink {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: blink 4.5s infinite;
+}
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+
+.dog__head {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.3s ease;
+}
+.dog:hover .dog__head {
+  transform: rotate(-10deg);
+}
+.dog:hover .wag {
+  animation-duration: 0.18s;
+}
+.coffee-hit,
+.sky-toggle {
+  cursor: pointer;
+}
+
+.twinkle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: twinkle 2.2s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  from { opacity: 0.35; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+.dog__bubble {
+  pointer-events: none;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 40% 100%;
+  transform: translateY(6px) scale(0.85);
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.dog:hover .dog__bubble {
+  opacity: 1;
+  transform: none;
+}
+
+.sway,
+.sway-soft,
+.swing,
+.drift,
+.cloud-across,
+.steam path,
+.drip,
+.flicker,
+.toss,
+.wok-swing,
+.wok-tilt,
+.puff,
+.glow,
+.fly,
+.wag,
+.breathe,
+.blink,
+.twinkle {
+  animation-delay: calc(var(--delay, 0s) - var(--age, 0ms));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .steam path { opacity: 0.6; }
+}

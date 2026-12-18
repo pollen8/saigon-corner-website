@@ -3,7 +3,7 @@ import { night } from '../theme'
 import { clamp, lerp, range, smooth } from './math'
 import { reducedMotion } from './motion'
 import { scenes } from './scenes'
-import type { Box, SceneDef } from './types'
+import type { Box, SceneDef, Span } from './types'
 
 const VIEW_W = 1600
 const VIEW_H = 900
@@ -18,7 +18,14 @@ type Screen = { w: number; h: number }
  * goes between them, clipped to the portal. With reduced motion the next
  * scene instead fades in over the whole of the current one.
  */
-type Layer = { role: 'current' | 'next' | 'fading' | 'hidden'; transform?: string; clip?: string; opacity?: number }
+type Layer = {
+  role: 'current' | 'next' | 'fading' | 'hidden'
+  transform?: string
+  /** The transform's horizontal part, screen x = k·x + t, and the portal's screen x range */
+  across?: { k: number; t: number; from?: number; to?: number }
+  clip?: string
+  opacity?: number
+}
 
 const HIDDEN: Layer = { role: 'hidden' }
 const Z = { current: [1, 4], next: [2, 3], fading: [5, 6], hidden: [0, 0] } as const
@@ -34,6 +41,15 @@ function reframe(scene: SceneDef, screen: Screen) {
     x: scene.centre === undefined ? 0 : clamp(CX - scene.centre, -room, room),
     y: screen.w < screen.h ? (scene.raise ?? 0) : 0,
   }
+}
+
+/** Stretch of a scene's own x that a layer puts on screen, given the scene's reframing shift */
+function onScreen(layer: Layer, screen: Screen, shift: number): Span {
+  const width = Math.min(VIEW_W, (VIEW_H * screen.w) / screen.h)
+  const { k, t, from = -Infinity, to = Infinity } = layer.across ?? { k: 1, t: 0 }
+  const left = Math.max(CX - width / 2, from)
+  const right = Math.min(CX + width / 2, to)
+  return { left: (left - t) / k - shift, right: (right - t) / k - shift }
 }
 
 const about = (k: number) => `translate(${CX} ${CY}) scale(${k}) translate(${-CX} ${-CY})`
@@ -109,11 +125,13 @@ function layout(position: number, screen: Screen) {
         layers[c] = {
           role: 'current',
           transform: `translate(${lerp(x, to.x, e)} ${lerp(y, to.y, e)}) scale(${k}) translate(${-x} ${-y})`,
+          across: { k, t: lerp(x, to.x, e) - k * x },
         }
       }
       if (u >= 0.5) {
+        const k = 1.1 - 0.1 * smooth(range(u, 0.5, 1))
         layers[c] = HIDDEN
-        layers[c + 1] = { role: 'next', transform: about(1.1 - 0.1 * smooth(range(u, 0.5, 1))) }
+        layers[c + 1] = { role: 'next', transform: about(k), across: { k, t: CX - k * CX } }
       }
     } else {
       const e = smooth(range(u, t.delay, 1))
@@ -125,10 +143,17 @@ function layout(position: number, screen: Screen) {
       const clip = portalClip(b, cam, screen)
       layers[c] = clip.covers
         ? HIDDEN
-        : { role: 'current', transform: `translate(${cam.px} ${cam.py}) scale(${cam.s}) translate(${-fx} ${-fy})` }
+        : {
+            role: 'current',
+            transform: `translate(${cam.px} ${cam.py}) scale(${cam.s}) translate(${-fx} ${-fy})`,
+            across: { k: cam.s, t: cam.px - cam.s * fx },
+          }
+      const k = cam.s / t.zoom
+      const half = (b.w * cam.s) / 2
       layers[c + 1] = {
         role: 'next',
-        transform: `translate(${cam.px} ${cam.py}) scale(${cam.s / t.zoom}) translate(${-CX} ${-CY})`,
+        transform: `translate(${cam.px} ${cam.py}) scale(${k}) translate(${-CX} ${-CY})`,
+        across: clip.covers ? { k, t: cam.px - k * CX } : { k, t: cam.px - k * CX, from: cam.px - half, to: cam.px + half },
         clip: clip.covers ? undefined : clip.path,
       }
     }
@@ -169,10 +194,12 @@ export function Stage(props: { position: number }) {
         const Tint = scene.transition?.kind === 'zoom' ? scene.transition.Tint : undefined
         const u = createMemo(() => clamp(props.position - i, -1, 1))
         const layer = () => view().layers[i]!
+        const offset = createMemo(() => reframe(scene, screen()))
         const shift = () => {
-          const { x, y } = reframe(scene, screen())
+          const { x, y } = offset()
           return x || y ? `translate(${x} ${y})` : undefined
         }
+        const onScreenSpan = createMemo(() => onScreen(layer(), screen(), offset().x))
         const shown = createMemo(() => layer().role !== 'hidden')
         const shownAt = createMemo(() => (shown() ? performance.now() : 0))
         const style = (front: 0 | 1) => ({
@@ -187,7 +214,7 @@ export function Stage(props: { position: number }) {
             <svg class="stage__layer" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style={style(0)}>
               <g transform={layer().transform}>
                 <g transform={shift()}>
-                  <Art u={u()} />
+                  <Art u={u()} view={onScreenSpan()} />
                   {Glow && night() && (
                     <g style={{ 'pointer-events': 'none' }}>
                       <Glow u={u()} />

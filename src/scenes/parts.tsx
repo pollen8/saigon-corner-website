@@ -1,5 +1,5 @@
 import { createSignal, createUniqueId, onSettled } from 'solid-js'
-import { toggleNight } from '../theme'
+import { night, toggleNight } from '../theme'
 import { C, lit, litBy, palette } from './palette'
 
 /**
@@ -234,28 +234,83 @@ const BUSH = {
   ],
 }
 
-/** Coffee shrub in the same layered style as `Tree`, studded with ripe cherries */
+const BUSH_SHADOW = { y: 2, rx: 56, ry: 9 }
+
+/** Everything `CoffeeBush` draws, from the outline's points, which bound its curves */
+const BUSH_BOX = (() => {
+  const xs = [-BUSH_SHADOW.rx, BUSH_SHADOW.rx]
+  const ys = [BUSH_SHADOW.y + BUSH_SHADOW.ry]
+  for (const d of [BUSH.back, BUSH.body]) {
+    const n = d.match(/-?\d+(\.\d+)?/g)!.map(Number)
+    for (let i = 0; i + 1 < n.length; i += 2) {
+      xs.push(n[i]!)
+      ys.push(n[i + 1]!)
+    }
+  }
+  const pad = 2
+  const x = Math.floor(Math.min(...xs)) - pad
+  const y = Math.floor(Math.min(...ys)) - pad
+  return { x, y, w: Math.ceil(Math.max(...xs)) + pad - x, h: Math.ceil(Math.max(...ys)) + pad - y }
+})()
+/** Bitmap pixels per unit: sharp for the nearest bushes on a high-density screen */
+const BUSH_RES = 7
+const bushBitmaps = new Map<boolean, string>()
+
+function drawBush() {
+  const canvas = document.createElement('canvas')
+  canvas.width = BUSH_BOX.w * BUSH_RES
+  canvas.height = BUSH_BOX.h * BUSH_RES
+  const g = canvas.getContext('2d')!
+  g.scale(BUSH_RES, BUSH_RES)
+  g.translate(-BUSH_BOX.x, -BUSH_BOX.y)
+  const disc = (x: number, y: number, r: number, fill: string, alpha = 1) => {
+    g.globalAlpha = alpha
+    g.fillStyle = fill
+    g.beginPath()
+    g.arc(x, y, r, 0, Math.PI * 2)
+    g.fill()
+  }
+
+  g.globalAlpha = 0.12
+  g.fillStyle = C.black
+  g.beginPath()
+  g.ellipse(0, BUSH_SHADOW.y, BUSH_SHADOW.rx, BUSH_SHADOW.ry, 0, 0, Math.PI * 2)
+  g.fill()
+  g.globalAlpha = 1
+  g.fillStyle = C.leafDark
+  g.fill(new Path2D(BUSH.back))
+  g.fillStyle = C.leaf
+  g.fill(new Path2D(BUSH.body))
+  g.fillStyle = C.leafLight
+  for (const d of BUSH.light) g.fill(new Path2D(d))
+  g.globalAlpha = 0.55
+  g.strokeStyle = C.leafDark
+  g.lineWidth = 3
+  g.lineCap = 'round'
+  for (const [x, y] of BUSH.ticks) g.stroke(new Path2D(`M${x! - 7} ${y} q 7 -7 14 0`))
+  for (const [x, y] of cherries) {
+    disc(x!, y!, 3.5, C.red)
+    disc(x! + 3, y! + 2, 2.8, P.cherryShade)
+    disc(x! - 1, y! - 1, 1.1, C.white, 0.6)
+  }
+  return canvas.toDataURL()
+}
+
+/**
+ * Coffee shrub in the same layered style as `Tree`, studded with ripe cherries.
+ * Drawn once per day and night to a bitmap, as rows of hundreds of vector
+ * bushes are too slow to repaint every frame on phones.
+ */
 export function CoffeeBush(props: Pos) {
+  const href = () => {
+    const dark = night()
+    let url = bushBitmaps.get(dark)
+    if (!url) bushBitmaps.set(dark, (url = drawBush()))
+    return url
+  }
   return (
     <g transform={place(props)}>
-      <Shadow y={2} w={112} />
-      <path d={BUSH.back} fill={C.leafDark} />
-      <path d={BUSH.body} fill={C.leaf} />
-      {BUSH.light.map((d) => (
-        <path d={d} fill={C.leafLight} />
-      ))}
-      <g stroke={C.leafDark} stroke-width="3" stroke-linecap="round" fill="none" opacity="0.55">
-        {BUSH.ticks.map(([x, y]) => (
-          <path d={`M${x - 7} ${y} q 7 -7 14 0`} />
-        ))}
-      </g>
-      {cherries.map(([x, y]) => (
-        <g>
-          <circle cx={x} cy={y} r="3.5" fill={C.red} />
-          <circle cx={x + 3} cy={y + 2} r="2.8" fill={P.cherryShade} />
-          <circle cx={x - 1} cy={y - 1} r="1.1" fill={C.white} opacity="0.6" />
-        </g>
-      ))}
+      <image href={href()} x={BUSH_BOX.x} y={BUSH_BOX.y} width={BUSH_BOX.w} height={BUSH_BOX.h} />
     </g>
   )
 }

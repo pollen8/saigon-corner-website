@@ -1,7 +1,7 @@
-import { createSignal, onSettled } from "solid-js";
+import { createMemo, createSignal, onSettled } from "solid-js";
 import { clamp, range } from "../journey/math";
 import { reducedMotion } from "../journey/motion";
-import type { ArtProps } from "../journey/types";
+import type { ArtProps, Span } from "../journey/types";
 import { night } from "../theme";
 import { C, lit, palette } from "./palette";
 import { Bird, Cloud, CoffeeBush, Moon, Shadow, SkyToggle, Tree, Twinkle } from "./parts";
@@ -119,7 +119,8 @@ const VANISH_X = 800;
 /** How far the road drifts right as it nears the horizon */
 const BEND = 120;
 const Z_NEAR = 0.55;
-const SPAN = 28;
+/** Depth of road drawn ahead; the far end fades out into the mist at the horizon */
+const SPAN = 20;
 
 const centreX = (z: number) => VANISH_X + BEND * (1 - 1 / Math.max(z, 1)) ** 2;
 const project = (X: number, z: number) => ({
@@ -167,13 +168,13 @@ const items: Item[] = [
       })),
     ),
   ),
-  ...Array.from({ length: 9 }, (_, j) => ({
+  ...Array.from({ length: 6 }, (_, j) => ({
     kind: "tree" as const,
     X: (j % 2 ? 1 : -1) * (3.9 + (j % 3) * 0.5),
     z0: Z_NEAR + 1.4 + j * 3.1,
     v: j,
   })),
-  ...Array.from({ length: 4 }, (_, j) => ({
+  ...Array.from({ length: 3 }, (_, j) => ({
     kind: "marker" as const,
     X: ROAD + 0.16,
     z0: Z_NEAR + 2 + j * 7,
@@ -184,7 +185,7 @@ const items: Item[] = [
 ];
 items.sort((a, b) => b.z0 - a.z0);
 
-const dashes = Array.from({ length: 14 }, (_, j) => Z_NEAR + j * 2);
+const dashes = Array.from({ length: SPAN / 2 }, (_, j) => Z_NEAR + j * 2);
 
 function Farmer() {
   return (
@@ -227,18 +228,36 @@ function Marker() {
   );
 }
 
-function Roadside(props: { item: Item; travel: number }) {
+/** Half the width of each drawing, so an item stays drawn until it is wholly off screen */
+const REACH: Record<Kind, number> = {
+  bush: 80,
+  tree: 140,
+  farmer: 60,
+  marker: 24,
+};
+
+function Roadside(props: { item: Item; travel: number; view?: Span }) {
   const it = props.item;
-  const z = () => wrap(it.z0, props.travel);
-  const transform = () => {
-    const p = project(it.X, z());
-    const size = it.kind === "bush" ? 0.9 + (it.v % 3) * 0.1 : 1;
+  const size = it.kind === "bush" ? 0.9 + (it.v % 3) * 0.1 : 1;
+  const flip = it.kind === "bush" && it.v % 2 ? -1 : 1;
+  const spot = createMemo(() => {
+    const z = wrap(it.z0, props.travel);
+    const p = project(it.X, z);
     const s = SCALE[it.kind] * p.k * size;
-    const flip = it.kind === "bush" && it.v % 2 ? -1 : 1;
-    return `translate(${p.x} ${p.y}) scale(${s * flip} ${s})`;
+    const reach = REACH[it.kind] * s;
+    const shown = !props.view || (p.x + reach > props.view.left && p.x - reach < props.view.right);
+    return { z, x: p.x, y: p.y, s, shown };
+  });
+  const transform = () => {
+    const { x, y, s, shown } = spot();
+    return shown ? `translate(${x} ${y}) scale(${s * flip} ${s})` : undefined;
   };
   return (
-    <g transform={transform()} opacity={clamp((Z_NEAR + SPAN - z()) / 10)}>
+    <g
+      transform={transform()}
+      opacity={clamp((Z_NEAR + SPAN - spot().z) / 10)}
+      display={spot().shown ? undefined : "none"}
+    >
       {it.kind === "bush" && <CoffeeBush x={0} y={0} />}
       {it.kind === "tree" && <Tree x={0} y={0} delay={it.v * -0.7} />}
       {it.kind === "farmer" && <Farmer />}
@@ -527,7 +546,7 @@ export function Plantation(props: ArtProps) {
       {night() && <Headlights u={props.u} />}
 
       {items.map((item) => (
-        <Roadside item={item} travel={travel()} />
+        <Roadside item={item} travel={travel()} view={props.view} />
       ))}
 
       <VanRear travel={travel()} u={props.u} />

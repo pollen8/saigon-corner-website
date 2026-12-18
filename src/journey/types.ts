@@ -5,7 +5,12 @@ import type { JSX } from '@solidjs/web'
  * 0→1 while the camera leaves it, and -1→0 while it is seen through the
  * previous scene's portal.
  */
-export type ArtProps = { u: number }
+export type ArtProps = {
+  u: number
+  /** Stretch of scene x on screen this frame, after cropping, the camera and any portal */
+  view?: Span
+}
+export type Span = { left: number; right: number }
 export type Art = (props: ArtProps) => JSX.Element
 
 /** Rounded rectangle in the 1600×900 scene space */

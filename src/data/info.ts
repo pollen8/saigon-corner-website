@@ -8,13 +8,13 @@ export const directions = {
 
 export type OpeningDay = { day: string; open?: string; close?: string }
 
-/** Monday first, 24-hour times. PLACEHOLDER: replace with the real hours before going live. */
+/** Monday first, 24-hour times */
 export const openingHours: OpeningDay[] = [
-  { day: 'Monday' },
-  { day: 'Tuesday', open: '11:00', close: '21:00' },
-  { day: 'Wednesday', open: '11:00', close: '21:00' },
-  { day: 'Thursday', open: '11:00', close: '21:00' },
-  { day: 'Friday', open: '11:00', close: '21:00' },
-  { day: 'Saturday', open: '11:00', close: '21:00' },
-  { day: 'Sunday', open: '11:00', close: '16:00' },
+  { day: 'Monday', open: '11:00', close: '15:30' },
+  { day: 'Tuesday', open: '11:00', close: '15:30' },
+  { day: 'Wednesday', open: '11:00', close: '15:30' },
+  { day: 'Thursday', open: '11:00', close: '15:30' },
+  { day: 'Friday', open: '11:00', close: '15:30' },
+  { day: 'Saturday', open: '09:00', close: '15:30' },
+  { day: 'Sunday' },
 ]

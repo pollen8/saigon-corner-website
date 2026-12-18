@@ -4,7 +4,18 @@ import { scenes } from '../journey/scenes'
 import type { MenuTab } from '../journey/types'
 import { night, toggleNight } from '../theme'
 
-const visibility = (position: number, index: number) => clamp(1 - Math.abs(position - index) * 3)
+const FADE = 1 / 3
+
+/** How far into leaving a scene its card is gone; before a snap's zoom settles, so the card is clear of it */
+const fadeOut = (index: number) => {
+  const t = scenes[index]!.transition
+  return t?.kind === 'snap' && t.focus ? t.focus.by * 0.75 : FADE
+}
+
+const visibility = (position: number, index: number) => {
+  const d = position - index
+  return clamp(1 - Math.abs(d) / (d > 0 ? fadeOut(index) : FADE))
+}
 
 export type Panel = MenuTab | 'directions' | 'hours'
 

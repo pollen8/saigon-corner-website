@@ -199,7 +199,9 @@ export function Stage(props: { position: number }) {
           const { x, y } = offset()
           return x || y ? `translate(${x} ${y})` : undefined
         }
-        const onScreenSpan = createMemo(() => onScreen(layer(), screen(), offset().x))
+        const onScreenSpan = createMemo(() => onScreen(layer(), screen(), offset().x), {
+          equals: (a: Span, b: Span) => a.left === b.left && a.right === b.right,
+        })
         const shown = createMemo(() => layer().role !== 'hidden')
         const shownAt = createMemo(() => (shown() ? performance.now() : 0))
         const style = (front: 0 | 1) => ({
